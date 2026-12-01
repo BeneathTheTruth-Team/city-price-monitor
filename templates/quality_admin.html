@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block title %}数据质量与基准维护{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h4 fw-bold mb-1">数据质量与基准维护</h1>
+        <p class="text-muted small mb-0">仅管理员可见 · 修改基准价 / 预警阈值后，全站预警实时刷新</p>
+    </div>
+    <span class="badge bg-light text-dark border fs-6">待处理问题 {{ issue_total }} 个</span>
+</div>
+
+<!-- ===================== 质量概览 ===================== -->
+<section class="row g-3">
+    <div class="col-6 col-lg-3">
+        <div class="kpi-card h-100">
+            <p class="kpi-label">近 30 天记录数</p>
+            <p class="kpi-value">{{ month_cnt }}</p>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="kpi-card {{ 'kpi-danger' if issues.future }} h-100">
+            <p class="kpi-label">未来日期记录</p>
+            <p class="kpi-value">{{ issues.future|length }}</p>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="kpi-card {{ 'kpi-danger' if issues.extreme or issues.empty }} h-100">
+            <p class="kpi-label">极端 / 残缺记录</p>
+            <p class="kpi-value">{{ issues.extreme|length + issues.empty|length }}</p>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="kpi-card {{ 'kpi-danger' if issues.duplicate }} h-100">
+            <p class="kpi-label">疑似重复记录</p>
+            <p class="kpi-value">{{ issues.duplicate|length }}</p>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== 基准价与阈值维护 ===================== -->
+<section class="card shadow-sm border-0 mt-4">
+    <div class="card-header bg-white">
+        <h2 class="h6 mb-0 fw-bold">商品基准价维护</h2>
+        <p class="text-muted small mb-0 mt-1">偏离度 =（采集价 − 基准价）/ 基准价；偏离度超过“预警阈值”即判异常。调整保存后，看板、预警清单、记录列表全部实时变化。</p>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>商品</th><th>品类</th><th>单位</th>
+                        <th class="text-end">当前基准价</th>
+                        <th class="text-end">预警阈值</th>
+                        <th class="text-end">近30天均价</th>
+                        <th class="text-end">当前异常记录数</th>
+                        <th style="min-width: 260px;">调整（基准价 / 阈值）</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in overview %}
+                    <tr>
+                        <td class="fw-semibold">{{ item.goods_name }}</td>
+                        <td>{{ item.category }}</td>
+                        <td class="text-muted">{{ item.unit }}</td>
+                        <td class="text-end">{{ fmt_money(item.normal_price) }}</td>
+                        <td class="text-end">{{ '%.0f'|format(item.warning_rate * 100) }}%</td>
+                        <td class="text-end">{{ fmt_money(item.month_avg) }}</td>
+                        <td class="text-end">
+                            {% if item.risk == '异常' %}
+                            <span class="badge bg-danger">{{ item.risk }}</span>
+                            {% else %}
+                            <span class="text-muted">{{ item.risk }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form method="post" action="{{ url_for('update_goods', goods_id=item.id) }}"
+                                  class="d-flex gap-2 align-items-center">
+                                <input type="number" step="0.01" min="0.01" name="normal_price"
+                                       value="{{ '%.2f'|format(item.normal_price) }}"
+                                       class="form-control form-control-sm" style="width: 96px;"
+                                       aria-label="{{ item.goods_name }} 基准价" required>
+                                <div class="input-group input-group-sm" style="width: 96px;">
+                                    <input type="number" step="0.01" min="0.01" max="2" name="warning_rate"
+                                           value="{{ '%.2f'|format(item.warning_rate) }}"
+                                           class="form-control" aria-label="{{ item.goods_name }} 预警阈值" required>
+                                    <span class="input-group-text">%</span>
+                                </div>
+                                <button type="submit" class="btn btn-sm btn-primary text-nowrap">保存</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== 待处理脏数据 ===================== -->
+<section class="card shadow-sm border-0 mt-4">
+    <div class="card-header bg-white">
+        <h2 class="h6 mb-0 fw-bold">待处理数据质量问题</h2>
+    </div>
+    <div class="card-body">
+        {% if issue_total == 0 %}
+        <div class="empty-state py-4">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" fill="#dcfce7"/>
+                <path d="m8 12.5 2.5 2.5L16 9.5" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <p class="fw-semibold mt-2 mb-0">未发现问题：无未来日期、无空关键字段、无极端价格、无重复记录。</p>
+        </div>
+        {% else %}
+        <!-- 未来日期 -->
+        {% if issues.future %}
+        <h3 class="h6 fw-bold text-danger">未来日期记录（{{ issues.future|length }}）</h3>
+        <div class="table-responsive mb-4">
+            <table class="table table-sm table-hover align-middle">
+                <thead><tr><th>商品</th><th>区域</th><th>店铺</th><th>日期</th><th class="text-end">价格</th><th>录入人</th><th class="text-end">操作</th></tr></thead>
+                <tbody>
+                    {% for r in issues.future %}
+                    <tr>
+                        <td>{{ r.goods_name }}</td><td>{{ r.location }}</td><td class="text-muted">{{ r.shop_name }}</td>
+                        <td class="text-danger fw-semibold">{{ r.record_date }}</td>
+                        <td class="text-end">{{ fmt_money(r.price) }}</td><td class="small text-muted">{{ r.recorder }}</td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                    data-delete-url="{{ url_for('delete_record', record_id=r.id) }}"
+                                    data-delete-text="该记录日期在未来，确定作为脏数据删除吗？"
+                                    onclick="askDelete(this)">删除</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <!-- 空关键字段 -->
+        {% if issues.empty %}
+        <h3 class="h6 fw-bold text-danger">空关键字段 / 非法价格（{{ issues.empty|length }}）</h3>
+        <div class="table-responsive mb-4">
+            <table class="table table-sm table-hover align-middle">
+                <thead><tr><th>商品</th><th>区域</th><th>店铺</th><th>日期</th><th class="text-end">价格</th><th>录入人</th><th class="text-end">操作</th></tr></thead>
+                <tbody>
+                    {% for r in issues.empty %}
+                    <tr>
+                        <td>{{ r.goods_name }}</td><td>{{ r.location }}</td><td class="text-muted">{{ r.shop_name or '（空）' }}</td>
+                        <td>{{ r.record_date }}</td>
+                        <td class="text-end">{{ fmt_money(r.price) }}</td><td class="small text-muted">{{ r.recorder }}</td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                    data-delete-url="{{ url_for('delete_record', record_id=r.id) }}"
+                                    data-delete-text="该记录关键字段缺失或价格非法，确定删除吗？"
+                                    onclick="askDelete(this)">删除</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <!-- 极端价格 -->
+        {% if issues.extreme %}
+        <h3 class="h6 fw-bold text-danger">极端价格（高于基准 3 倍或低于基准 0.1 倍，{{ issues.extreme|length }}）</h3>
+        <div class="table-responsive mb-4">
+            <table class="table table-sm table-hover align-middle">
+                <thead><tr><th>商品</th><th>区域</th><th>店铺</th><th>日期</th><th class="text-end">价格</th><th class="text-end">基准价</th><th class="text-end">偏离度</th><th>录入人</th><th class="text-end">操作</th></tr></thead>
+                <tbody>
+                    {% for r in issues.extreme %}
+                    <tr>
+                        <td>{{ r.goods_name }}</td><td>{{ r.location }}</td><td class="text-muted">{{ r.shop_name }}</td>
+                        <td>{{ r.record_date }}</td>
+                        <td class="text-end fw-bold text-danger">{{ fmt_money(r.price) }}</td>
+                        <td class="text-end">{{ fmt_money(r.normal_price) }}</td>
+                        <td class="text-end text-danger fw-semibold">{{ '%.0f'|format(r.deviation * 100) }}%</td>
+                        <td class="small text-muted">{{ r.recorder }}</td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                    data-delete-url="{{ url_for('delete_record', record_id=r.id) }}"
+                                    data-delete-text="该记录价格明显异常，确定作为脏数据删除吗？"
+                                    onclick="askDelete(this)">删除</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <!-- 疑似重复 -->
+        {% if issues.duplicate %}
+        <h3 class="h6 fw-bold text-danger">疑似重复记录（同商品+区域+店铺+日期+价格，{{ issues.duplicate|length }}）</h3>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle">
+                <thead><tr><th>商品</th><th>区域</th><th>店铺</th><th>日期</th><th class="text-end">价格</th><th>录入人</th><th class="text-end">操作</th></tr></thead>
+                <tbody>
+                    {% for r in issues.duplicate %}
+                    <tr>
+                        <td>{{ r.goods_name }}</td><td>{{ r.location }}</td><td class="text-muted">{{ r.shop_name }}</td>
+                        <td>{{ r.record_date }}</td>
+                        <td class="text-end">{{ fmt_money(r.price) }}</td><td class="small text-muted">{{ r.recorder }}</td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                    data-delete-url="{{ url_for('delete_record', record_id=r.id) }}"
+                                    data-delete-text="该记录与其他记录疑似重复，确定删除其中一条吗？"
+                                    onclick="askDelete(this)">删除</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

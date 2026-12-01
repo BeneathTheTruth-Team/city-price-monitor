@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}登录{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-5 col-lg-4">
+        <div class="card shadow-sm border-0 auth-card">
+            <div class="card-body p-4">
+                <h1 class="h5 fw-bold mb-1">登录</h1>
+                <p class="text-muted small mb-4">登录后可录入价格、管理自己的记录</p>
+                <form method="post" novalidate>
+                    <input type="hidden" name="next" value="{{ form.next }}">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">用户名</label>
+                        <input type="text" id="username" name="username" value="{{ form.username }}"
+                               class="form-control {{ 'is-invalid' if errors.username }}"
+                               placeholder="演示：user 或 admin" autofocus>
+                        {% if errors.username %}<div class="invalid-feedback">{{ errors.username }}</div>{% endif %}
+                    </div>
+                    <div class="mb-4">
+                        <label for="password" class="form-label">密码</label>
+                        <input type="password" id="password" name="password"
+                               class="form-control {{ 'is-invalid' if errors.password }}"
+                               placeholder="演示：user123 / admin123">
+                        {% if errors.password %}<div class="invalid-feedback">{{ errors.password }}</div>{% endif %}
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">登录</button>
+                </form>
+                <p class="text-center small text-muted mt-3 mb-0">
+                    还没有账号？<a href="{{ url_for('register') }}">免费注册</a>
+                </p>
+                <div class="alert alert-light border small mt-3 mb-0">
+                    <p class="mb-1 fw-semibold">演示账号</p>
+                    <p class="mb-0">普通用户：user / user123<br>管理员：admin / admin123</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

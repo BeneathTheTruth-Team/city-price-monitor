@@ -1,0 +1,308 @@
+/*
+ * 城市民生价格监测与异常预警平台 - 全站样式
+ * 视觉基调：清爽民生蓝主色 + 浅橙强调 + 浅灰背景 + 白色卡片轻阴影
+ * 红色仅用于异常预警，克制使用。
+ */
+
+:root {
+    --brand-blue: #2563eb;
+    --brand-blue-dark: #1d4ed8;
+    --brand-sky: #0ea5e9;
+    --brand-orange: #f59e0b;
+    --brand-orange-soft: #fb923c;
+    --page-bg: #f6f8fb;
+    --card-border: #e6ebf2;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --danger-soft: #fef2f2;
+    --warning-soft: #fffbeb;
+    --radius: 14px;
+    --shadow-sm: 0 1px 3px rgba(15, 23, 42, .06), 0 4px 14px rgba(15, 23, 42, .05);
+}
+
+body {
+    background: var(--page-bg);
+    color: var(--text-main);
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+        "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+}
+
+/* ===================== 顶部导航 ===================== */
+.site-navbar {
+    background: linear-gradient(90deg, var(--brand-blue-dark), var(--brand-blue) 55%, var(--brand-sky));
+    box-shadow: 0 2px 10px rgba(37, 99, 235, .25);
+}
+
+.site-navbar .nav-link {
+    border-radius: 8px;
+    padding-left: .8rem;
+    padding-right: .8rem;
+}
+
+.site-navbar .nav-link:hover,
+.site-navbar .nav-link:focus {
+    background: rgba(255, 255, 255, .14);
+}
+
+.site-navbar .nav-link.active {
+    background: rgba(255, 255, 255, .2);
+    font-weight: 600;
+}
+
+.navbar-toggler {
+    border-color: rgba(255, 255, 255, .4);
+}
+
+.user-badge {
+    cursor: default;
+}
+
+.role-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+}
+
+.role-admin { background: var(--brand-orange); }
+.role-user { background: #34d399; }
+
+/* ===================== 首页 Hero ===================== */
+.hero-card {
+    background:
+        radial-gradient(620px 260px at 88% -20%, rgba(245, 158, 11, .16), transparent 65%),
+        linear-gradient(135deg, #eff6ff 0%, #ffffff 60%, #f0f9ff 100%);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    box-shadow: var(--shadow-sm);
+    padding: 3rem 1.5rem 2.6rem;
+}
+
+.hero-tag {
+    display: inline-block;
+    background: rgba(37, 99, 235, .1);
+    color: var(--brand-blue-dark);
+    border: 1px solid rgba(37, 99, 235, .22);
+    border-radius: 999px;
+    padding: .3rem 1rem;
+    font-size: .85rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+}
+
+.hero-card h1 {
+    font-size: clamp(1.5rem, 3.2vw, 2.3rem);
+    letter-spacing: .01em;
+    color: #0f172a;
+}
+
+.hero-sub {
+    max-width: 620px;
+    color: var(--text-muted);
+}
+
+/* ===================== 指标卡 ===================== */
+.kpi-card {
+    background: #fff;
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    padding: 1.1rem 1.25rem;
+    border-top: 3px solid var(--brand-blue);
+}
+
+.kpi-card.kpi-danger {
+    border-top-color: #dc2626;
+}
+
+.kpi-label {
+    font-size: .82rem;
+    color: var(--text-muted);
+    margin-bottom: .3rem;
+}
+
+.kpi-value {
+    font-size: 1.9rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.15;
+    margin-bottom: .2rem;
+}
+
+.kpi-card.kpi-danger .kpi-value { color: #dc2626; }
+
+.kpi-unit {
+    font-size: .85rem;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+.kpi-foot {
+    font-size: .78rem;
+    color: var(--text-muted);
+    margin-bottom: 0;
+}
+
+/* ===================== 卡片与表格 ===================== */
+.card {
+    border-radius: var(--radius);
+}
+
+.card-header {
+    border-bottom: 1px solid var(--card-border);
+    padding: .9rem 1.25rem;
+}
+
+.table {
+    --bs-table-hover-bg: #f4f7fd;
+    margin-bottom: 0;
+}
+
+.table thead th {
+    background: #f8fafc;
+    color: var(--text-muted);
+    font-size: .8rem;
+    font-weight: 600;
+    letter-spacing: .03em;
+    border-bottom: 1px solid var(--card-border);
+    padding: .7rem 1rem;
+    white-space: nowrap;
+}
+
+.table tbody td {
+    padding: .75rem 1rem;
+    border-bottom: 1px solid #eef2f7;
+    vertical-align: middle;
+}
+
+.table tbody tr:last-child td { border-bottom: none; }
+
+/* 异常 / 关注的行级高亮（克制、明确） */
+.table-danger-soft { background: var(--danger-soft); }
+.table-danger-soft:hover { --bs-table-hover-bg: #fee2e2; }
+.table-warning-soft { background: var(--warning-soft); }
+.table-warning-soft:hover { --bs-table-hover-bg: #fef3c7; }
+
+/* ===================== 徽章 ===================== */
+.badge {
+    font-weight: 600;
+    padding: .45em .7em;
+}
+
+/* ===================== 按钮微调 ===================== */
+.btn-primary {
+    --bs-btn-bg: var(--brand-blue);
+    --bs-btn-border-color: var(--brand-blue);
+    --bs-btn-hover-bg: var(--brand-blue-dark);
+    --bs-btn-hover-border-color: var(--brand-blue-dark);
+    --bs-btn-active-bg: var(--brand-blue-dark);
+    --bs-btn-active-border-color: var(--brand-blue-dark);
+}
+
+.btn-warning {
+    --bs-btn-bg: var(--brand-orange);
+    --bs-btn-border-color: var(--brand-orange);
+    --bs-btn-color: #fff;
+    --bs-btn-hover-bg: var(--brand-orange-soft);
+    --bs-btn-hover-border-color: var(--brand-orange-soft);
+    --bs-btn-hover-color: #fff;
+}
+
+/* ===================== 表单 ===================== */
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--brand-blue);
+    box-shadow: 0 0 0 .2rem rgba(37, 99, 235, .15);
+}
+
+.form-label { font-weight: 500; font-size: .92rem; }
+
+.auth-card { border-top: 4px solid var(--brand-blue); }
+
+/* ===================== 筛选统计条 ===================== */
+.filter-stat {
+    background: #fff;
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    box-shadow: var(--shadow-sm);
+    padding: .8rem 1.1rem;
+}
+
+.filter-stat-danger {
+    border-color: #fecaca;
+    background: var(--danger-soft);
+}
+
+/* ===================== 空状态 ===================== */
+.empty-state {
+    text-align: center;
+    color: var(--text-muted);
+    padding-left: 1rem;
+    padding-right: 1rem;
+}
+
+/* ===================== 图表容器 ===================== */
+.chart-box {
+    position: relative;
+    height: 300px;
+}
+
+.chart-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    min-height: 180px;
+    background: #f8fafc;
+    border: 1px dashed var(--card-border);
+    border-radius: 12px;
+    color: var(--text-muted);
+    font-size: .9rem;
+}
+
+/* 图例小圆点 */
+.legend-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    margin-right: 5px;
+    vertical-align: middle;
+}
+.legend-dot-orange { background: var(--brand-orange-soft); }
+.legend-dot-blue { background: var(--brand-blue); }
+
+/* ===================== 首页参与步骤 ===================== */
+.steps-list {
+    padding-left: 1.2rem;
+    color: var(--text-muted);
+    font-size: .92rem;
+}
+
+.steps-list li { margin-bottom: .7rem; }
+.steps-list strong { color: var(--text-main); }
+
+/* ===================== 页脚 ===================== */
+.site-footer {
+    background: #fff;
+    border-top: 1px solid var(--card-border);
+    color: var(--text-muted);
+}
+
+/* ===================== 响应式：小屏优化 ===================== */
+@media (max-width: 575.98px) {
+    .hero-card { padding: 2rem 1.1rem 1.8rem; }
+    .kpi-value { font-size: 1.5rem; }
+    .chart-box { height: 240px; }
+    .btn { min-height: 44px; } /* 触屏可点 */
+    .btn-sm { min-height: 38px; }
+    .table thead th, .table tbody td { padding: .6rem .7rem; }
+}
+
+/* 小屏：表格在卡片内横向滚动，不换行挤压 */
+@media (max-width: 767.98px) {
+    .table-responsive .table { white-space: nowrap; }
+}

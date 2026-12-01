@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}无权访问{% endblock %}
+
+{% block content %}
+<div class="text-center py-5">
+    <p class="display-1 fw-bold text-primary mb-0">403</p>
+    <h1 class="h4 fw-bold mt-2">没有权限访问该页面</h1>
+    <p class="text-muted">该功能仅管理员可用，或你只能操作自己录入的记录。</p>
+    <div class="d-flex gap-2 justify-content-center">
+        <a href="{{ url_for('index') }}" class="btn btn-primary">返回首页</a>
+        {% if not current_user %}
+        <a href="{{ url_for('login') }}" class="btn btn-outline-primary">登录管理员账号</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

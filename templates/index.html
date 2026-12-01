@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}首页{% endblock %}
+
+{% block content %}
+<!-- ===================== 首屏：一句话定位 + 指标卡 ===================== -->
+<section class="hero-card text-center">
+    <span class="hero-tag">武汉 · 高频民生商品价格监测</span>
+    <h1 class="fw-bold mt-3 mb-2">基于基准价偏离度、区域价差与可调阈值的<br class="d-none d-md-block">价格异常监测与预警</h1>
+    <p class="hero-sub mx-auto">
+        围绕鸡蛋、蔬菜、肉奶等日常高频商品，采集四个城区真实采价记录，
+        偏离基准超过阈值自动标红预警，让价格异常一眼可见。
+    </p>
+    <div class="d-flex gap-3 justify-content-center flex-wrap mt-4">
+        {% if current_user %}
+        <a href="{{ url_for('add_record') }}" class="btn btn-primary btn-lg px-4">立即录入价格</a>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-outline-primary btn-lg px-4">进入数据看板</a>
+        {% else %}
+        <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg px-4">登录开始录入</a>
+        <a href="{{ url_for('register') }}" class="btn btn-outline-primary btn-lg px-4">免费注册参与</a>
+        {% endif %}
+    </div>
+    {% if not current_user %}
+    <p class="small text-muted mt-3 mb-0">未登录也可以浏览首页与看板；录入价格、管理记录需要登录。演示账号：user/user123</p>
+    {% endif %}
+</section>
+
+<!-- ===================== 核心指标卡 ===================== -->
+<section class="row g-3 mt-1">
+    <div class="col-6 col-lg-3">
+        <div class="kpi-card h-100">
+            <p class="kpi-label">近 30 天采价记录</p>
+            <p class="kpi-value">{{ kpis.record_cnt }}<span class="kpi-unit"> 条</span></p>
+            <p class="kpi-foot">覆盖 4 个城区 · {{ kpis.goods_cnt }} 类商品</p>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="kpi-card kpi-danger h-100">
+            <p class="kpi-label">当前异常预警</p>
+            <p class="kpi-value">{{ kpis.warning_cnt }}<span class="kpi-unit"> 条</span></p>
+            <p class="kpi-foot">偏离度超过商品预警阈值</p>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="kpi-card h-100">
+            <p class="kpi-label">平均偏离度</p>
+            <p class="kpi-value {{ 'text-danger' if kpis.avg_dev > 0.1 }}">{{ "%.1f"|format(kpis.avg_dev * 100) }}<span class="kpi-unit"> %</span></p>
+            <p class="kpi-foot">采集价相对基准价的均值</p>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="kpi-card h-100">
+            <p class="kpi-label">在监测商品</p>
+            <p class="kpi-value">{{ kpis.goods_cnt }}<span class="kpi-unit"> 类</span></p>
+            <p class="kpi-foot">禽蛋 · 蔬菜 · 肉禽 · 乳制品 · 水果</p>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== 最近异常预警 + 参与说明 ===================== -->
+<section class="row g-4 mt-2">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h2 class="h5 mb-0 fw-bold">最近异常预警</h2>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-sm btn-outline-primary">看板查看全部</a>
+            </div>
+            <div class="card-body p-0">
+                {% if warnings %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>商品</th><th>区域</th><th>店铺</th><th>日期</th>
+                                <th class="text-end">当前价</th><th class="text-end">基准价</th>
+                                <th class="text-end">偏离度</th><th>风险等级</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for w in warnings %}
+                            <tr class="table-danger-soft">
+                                <td class="fw-semibold">{{ w.goods_name }}</td>
+                                <td>{{ w.location }}</td>
+                                <td class="text-muted">{{ w.shop_name }}</td>
+                                <td>{{ w.record_date }}</td>
+                                <td class="text-end fw-bold text-danger">{{ fmt_money(w.price) }}</td>
+                                <td class="text-end">{{ fmt_money(w.normal_price) }}</td>
+                                <td class="text-end text-danger fw-semibold">+{{ "%.1f"|format(w.deviation * 100) }}%</td>
+                                <td><span class="badge bg-danger">异常</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state py-5">
+                    <svg width="56" height="56" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10" fill="#dcfce7"/>
+                        <path d="m8 12.5 2.5 2.5L16 9.5" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <p class="fw-semibold mt-3 mb-1">近 30 天暂无异常预警</p>
+                    <p class="text-muted small mb-3">所有商品价格都在基准价合理区间内运行。</p>
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-sm btn-outline-primary">前往数据看板</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white">
+                <h2 class="h5 mb-0 fw-bold">如何参与监测</h2>
+            </div>
+            <div class="card-body">
+                <ol class="steps-list">
+                    <li><strong>注册/登录</strong>后获得个人采价账号，演示账号可直接体验。</li>
+                    <li>在菜场、超市看到商品价格后，<strong>录入商品、价格、区域与店铺</strong>。</li>
+                    <li>系统自动计算<strong>偏离度</strong>，超过阈值立即在预警清单中<strong>标红</strong>。</li>
+                    <li>管理员可<strong>调整基准价与阈值</strong>，并做数据质量检查。</li>
+                </ol>
+                {% if current_user %}
+                <a href="{{ url_for('add_record') }}" class="btn btn-primary w-100 mt-2">去录入一条价格</a>
+                {% else %}
+                <a href="{{ url_for('register') }}" class="btn btn-primary w-100 mt-2">注册成为采价员</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

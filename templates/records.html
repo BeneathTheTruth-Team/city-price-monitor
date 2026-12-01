@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}物价记录{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h4 fw-bold mb-1">物价记录</h1>
+        <p class="text-muted small mb-0">
+            {% if current_user and current_user.role == 'admin' %}管理员视图：全部用户记录{% else %}我的采价记录{% endif %}
+            · 共 {{ total }} 条
+        </p>
+    </div>
+    {% if current_user %}
+    <a href="{{ url_for('add_record') }}" class="btn btn-primary">+ 录入新价格</a>
+    {% else %}
+    <a href="{{ url_for('login') }}" class="btn btn-primary">登录后可录入价格</a>
+    {% endif %}
+</div>
+
+<!-- ===================== 组合筛选 ===================== -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-6 col-md-2">
+                <label for="fGoods" class="form-label small text-muted mb-1">商品</label>
+                <select id="fGoods" name="goods_id" class="form-select form-select-sm">
+                    <option value="0">全部商品</option>
+                    {% for g in goods_options %}
+                    <option value="{{ g.id }}" {{ 'selected' if g.id == filters.goods_id }}>{{ g.goods_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="fLoc" class="form-label small text-muted mb-1">区域</label>
+                <select id="fLoc" name="location" class="form-select form-select-sm">
+                    <option value="">全部区域</option>
+                    {% for loc in locations %}
+                    <option value="{{ loc }}" {{ 'selected' if loc == filters.location }}>{{ loc }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-3">
+                <label for="fFrom" class="form-label small text-muted mb-1">开始日期</label>
+                <input type="date" id="fFrom" name="date_from" value="{{ filters.date_from }}" class="form-control form-control-sm">
+            </div>
+            <div class="col-6 col-md-3">
+                <label for="fTo" class="form-label small text-muted mb-1">结束日期</label>
+                <input type="date" id="fTo" name="date_to" value="{{ filters.date_to }}" class="form-control form-control-sm">
+            </div>
+            <div class="col-12 col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary flex-grow-1">筛选</button>
+                <a href="{{ url_for('records') }}" class="btn btn-sm btn-outline-secondary">重置</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ===================== 筛选口径统计 ===================== -->
+<div class="row g-3 mb-4">
+    <div class="col-4">
+        <div class="filter-stat">
+            <p class="mb-0 small text-muted">当前筛选</p>
+            <p class="mb-0 fw-bold">{{ stats.cnt or 0 }} 条</p>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="filter-stat">
+            <p class="mb-0 small text-muted">筛选均价</p>
+            <p class="mb-0 fw-bold">{{ fmt_money(stats.avg_price) }} 元</p>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="filter-stat {{ 'filter-stat-danger' if stats.warn_cnt }}">
+            <p class="mb-0 small text-muted">其中异常</p>
+            <p class="mb-0 fw-bold text-danger">{{ stats.warn_cnt or 0 }} 条</p>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== 记录列表 ===================== -->
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        {% if rows %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>商品</th><th>区域</th><th>店铺</th><th>日期</th>
+                        <th class="text-end">价格</th><th class="text-end">基准价</th>
+                        <th class="text-end">偏离度</th><th>风险</th>
+                        {% if current_user and current_user.role == 'admin' %}<th>录入人</th>{% endif %}
+                        <th class="text-end">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in rows %}
+                    <tr class="{{ 'table-danger-soft' if r.risk == '异常' else ('table-warning-soft' if r.risk == '关注' else '') }}">
+                        <td class="fw-semibold">{{ r.goods_name }}<span class="text-muted small fw-normal">（{{ r.unit }}）</span></td>
+                        <td>{{ r.location }}</td>
+                        <td class="text-muted">{{ r.shop_name }}</td>
+                        <td>{{ r.record_date }}</td>
+                        <td class="text-end fw-bold {{ 'text-danger' if r.risk == '异常' }}">{{ fmt_money(r.price) }}</td>
+                        <td class="text-end">{{ fmt_money(r.normal_price) }}</td>
+                        <td class="text-end {{ 'text-danger fw-semibold' if r.risk == '异常' else ('text-warning-emphasis' if r.risk == '关注' else '') }}">
+                            {{ '+' if r.deviation > 0 }}{{ '%.1f'|format(r.deviation * 100) }}%
+                        </td>
+                        <td><span class="badge bg-{{ 'danger' if r.risk == '异常' else ('warning text-dark' if r.risk == '关注' else 'success') }}">{{ r.risk }}</span></td>
+                        {% if current_user and current_user.role == 'admin' %}<td class="small text-muted">{{ r.recorder }}</td>{% endif %}
+                        <td class="text-end text-nowrap">
+                            {% if current_user and (current_user.role == 'admin' or r.user_id == current_user.id) %}
+                            <a href="{{ url_for('edit_record', record_id=r.id, page=page) }}" class="btn btn-sm btn-outline-primary">修改</a>
+                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                    data-delete-url="{{ url_for('delete_record', record_id=r.id, page=page) }}"
+                                    data-delete-text="确定删除 {{ r.goods_name }} 在 {{ r.shop_name }} 的这条 {{ fmt_money(r.price) }} 元记录吗？"
+                                    onclick="askDelete(this)">删除</button>
+                            {% else %}
+                            <span class="text-muted small">仅录入人可操作</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 分页 -->
+        {% if pages > 1 %}
+        <nav class="p-3 d-flex justify-content-center" aria-label="记录分页">
+            <ul class="pagination pagination-sm mb-0">
+                {% set qs = '&goods_id=' ~ filters.goods_id ~ '&location=' ~ filters.location ~ '&date_from=' ~ filters.date_from ~ '&date_to=' ~ filters.date_to %}
+                <li class="page-item {{ 'disabled' if page <= 1 }}">
+                    <a class="page-link" href="{{ url_for('records') }}?page={{ page - 1 }}{{ qs }}">上一页</a>
+                </li>
+                {% for p in range(1, pages + 1) %}
+                    {% if p == 1 or p == pages or (p - page)|abs <= 2 %}
+                <li class="page-item {{ 'active' if p == page }}">
+                    <a class="page-link" href="{{ url_for('records') }}?page={{ p }}{{ qs }}">{{ p }}</a>
+                </li>
+                    {% elif (p - page)|abs == 3 %}
+                <li class="page-item disabled"><span class="page-link">…</span></li>
+                    {% endif %}
+                {% endfor %}
+                <li class="page-item {{ 'disabled' if page >= pages }}">
+                    <a class="page-link" href="{{ url_for('records') }}?page={{ page + 1 }}{{ qs }}">下一页</a>
+                </li>
+            </ul>
+        </nav>
+        {% endif %}
+        {% else %}
+        <!-- 空状态 -->
+        <div class="empty-state py-5">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="2.5" fill="#e2e8f0"/>
+                <path d="M3 10h18M8 3v4M16 3v4" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M9 15.5h6" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            {% if total == 0 and not filters.goods_id and not filters.location and not filters.date_from and not filters.date_to %}
+            <p class="fw-semibold mt-3 mb-1">还没有任何物价记录</p>
+            <p class="text-muted small mb-3">成为第一个录入价格的人，让监测开始运转。</p>
+            {% if current_user %}
+            <a href="{{ url_for('add_record') }}" class="btn btn-primary btn-sm">录入第一条记录</a>
+            {% else %}
+            <a href="{{ url_for('login') }}" class="btn btn-primary btn-sm">登录后录入</a>
+            {% endif %}
+            {% else %}
+            <p class="fw-semibold mt-3 mb-1">没有符合筛选条件的记录</p>
+            <p class="text-muted small mb-3">试试放宽商品、区域或时间段条件。</p>
+            <a href="{{ url_for('records') }}" class="btn btn-outline-primary btn-sm">清除全部筛选</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

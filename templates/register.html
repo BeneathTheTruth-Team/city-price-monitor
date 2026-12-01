@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}注册{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-5 col-lg-4">
+        <div class="card shadow-sm border-0 auth-card">
+            <div class="card-body p-4">
+                <h1 class="h5 fw-bold mb-1">注册采价账号</h1>
+                <p class="text-muted small mb-4">注册即可录入价格，参与民生价格监测</p>
+                <form method="post" novalidate>
+                    <div class="mb-3">
+                        <label for="username" class="form-label">用户名</label>
+                        <input type="text" id="username" name="username" value="{{ form.username }}"
+                               class="form-control {{ 'is-invalid' if errors.username }}"
+                               placeholder="3-20 个字符" autofocus>
+                        {% if errors.username %}<div class="invalid-feedback">{{ errors.username }}</div>{% endif %}
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">密码</label>
+                        <input type="password" id="password" name="password"
+                               class="form-control {{ 'is-invalid' if errors.password }}"
+                               placeholder="至少 6 位">
+                        {% if errors.password %}<div class="invalid-feedback">{{ errors.password }}</div>{% endif %}
+                    </div>
+                    <div class="mb-4">
+                        <label for="confirm" class="form-label">确认密码</label>
+                        <input type="password" id="confirm" name="confirm"
+                               class="form-control {{ 'is-invalid' if errors.confirm }}"
+                               placeholder="再次输入密码">
+                        {% if errors.confirm %}<div class="invalid-feedback">{{ errors.confirm }}</div>{% endif %}
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">注册</button>
+                </form>
+                <p class="text-center small text-muted mt-3 mb-0">
+                    已有账号？<a href="{{ url_for('login') }}">直接登录</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

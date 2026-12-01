@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}录入价格{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white">
+                <h1 class="h5 mb-0 fw-bold">录入物价记录</h1>
+                <p class="text-muted small mb-0 mt-1">带 <span class="text-danger">*</span> 为必填项；提交后系统自动计算偏离度并判断是否预警。</p>
+            </div>
+            <div class="card-body">
+                <form method="post" novalidate>
+                    <!-- 商品 -->
+                    <div class="mb-3">
+                        <label for="goods_id" class="form-label">商品 <span class="text-danger">*</span></label>
+                        <select id="goods_id" name="goods_id" class="form-select {{ 'is-invalid' if errors.goods_id }}">
+                            <option value="">请选择商品</option>
+                            {% for g in goods_options %}
+                            <option value="{{ g.id }}" {{ 'selected' if form.goods_id == g.id|string }}>{{ g.goods_name }}（{{ g.unit }}）</option>
+                            {% endfor %}
+                        </select>
+                        {% if errors.goods_id %}<div class="invalid-feedback">{{ errors.goods_id }}</div>{% endif %}
+                    </div>
+                    <div class="row g-3">
+                        <!-- 价格 -->
+                        <div class="col-md-6 mb-3">
+                            <label for="price" class="form-label">价格（元） <span class="text-danger">*</span></label>
+                            <input type="number" step="0.01" min="0" id="price" name="price"
+                                   value="{{ form.price }}" placeholder="如 6.50"
+                                   class="form-control {{ 'is-invalid' if errors.price }}">
+                            {% if errors.price %}<div class="invalid-feedback">{{ errors.price }}</div>{% endif %}
+                        </div>
+                        <!-- 区域 -->
+                        <div class="col-md-6 mb-3">
+                            <label for="location" class="form-label">采价区域 <span class="text-danger">*</span></label>
+                            <select id="location" name="location" class="form-select {{ 'is-invalid' if errors.location }}">
+                                <option value="">请选择区域</option>
+                                {% for loc in locations %}
+                                <option value="{{ loc }}" {{ 'selected' if form.location == loc }}>{{ loc }}</option>
+                                {% endfor %}
+                            </select>
+                            {% if errors.location %}<div class="invalid-feedback">{{ errors.location }}</div>{% endif %}
+                        </div>
+                    </div>
+                    <!-- 店铺 -->
+                    <div class="mb-3">
+                        <label for="shop_name" class="form-label">采价店铺 <span class="text-danger">*</span></label>
+                        <input type="text" id="shop_name" name="shop_name" maxlength="100"
+                               value="{{ form.shop_name }}" placeholder="如 中百仓储(武昌店)"
+                               class="form-control {{ 'is-invalid' if errors.shop_name }}">
+                        {% if errors.shop_name %}<div class="invalid-feedback">{{ errors.shop_name }}</div>{% endif %}
+                    </div>
+                    <div class="row g-3">
+                        <!-- 日期 -->
+                        <div class="col-md-6 mb-3">
+                            <label for="record_date" class="form-label">采价日期 <span class="text-danger">*</span></label>
+                            <input type="date" id="record_date" name="record_date" value="{{ form.record_date }}"
+                                   max="{{ today_str }}" class="form-control {{ 'is-invalid' if errors.record_date }}">
+                            {% if errors.record_date %}<div class="invalid-feedback">{{ errors.record_date }}</div>{% endif %}
+                        </div>
+                    </div>
+                    <!-- 备注 -->
+                    <div class="mb-4">
+                        <label for="remark" class="form-label">备注（选填，500 字以内）</label>
+                        <textarea id="remark" name="remark" rows="3" maxlength="500"
+                                  class="form-control {{ 'is-invalid' if errors.remark }}"
+                                  placeholder="如：早市价格、促销缺货、货源紧张等">{{ form.remark }}</textarea>
+                        {% if errors.remark %}<div class="invalid-feedback">{{ errors.remark }}</div>{% endif %}
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary px-4">提交记录</button>
+                        <a href="{{ url_for('records') }}" class="btn btn-outline-secondary">返回列表</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

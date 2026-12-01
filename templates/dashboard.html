@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}数据看板{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h4 fw-bold mb-1">数据看板</h1>
+        <p class="text-muted small mb-0">全部指标实时查询 MySQL 后计算 · 统计口径：近 30 天采价记录</p>
+    </div>
+    <form method="get" class="d-flex align-items-center gap-2">
+        <label for="goodsSelect" class="text-muted small text-nowrap mb-0">趋势商品</label>
+        <select id="goodsSelect" name="goods_id" class="form-select form-select-sm w-auto"
+                onchange="this.form.submit()">
+            {% for g in goods_options %}
+            <option value="{{ g.id }}" {{ 'selected' if g.id == goods_id }}>{{ g.goods_name }}</option>
+            {% endfor %}
+        </select>
+        <noscript><button type="submit" class="btn btn-sm btn-primary">筛选</button></noscript>
+    </form>
+</div>
+
+<!-- ===================== 核心指标卡 ===================== -->
+<section class="row g-3">
+    <div class="col-6 col-lg-3">
+        <div class="kpi-card h-100">
+            <p class="kpi-label">近 30 天记录数</p>
+            <p class="kpi-value">{{ kpis.record_cnt }}<span class="kpi-unit"> 条</span></p>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="kpi-card kpi-danger h-100">
+            <p class="kpi-label">异常预警</p>
+            <p class="kpi-value">{{ kpis.warning_cnt }}<span class="kpi-unit"> 条</span></p>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="kpi-card h-100">
+            <p class="kpi-label">平均偏离度</p>
+            <p class="kpi-value">{{ "%.1f"|format(kpis.avg_dev * 100) }}<span class="kpi-unit"> %</span></p>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="kpi-card h-100">
+            <p class="kpi-label">在监测商品</p>
+            <p class="kpi-value">{{ kpis.goods_cnt }}<span class="kpi-unit"> 类</span></p>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== 图表区 ===================== -->
+<section class="row g-4 mt-1">
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white">
+                <h2 class="h6 mb-0 fw-bold">
+                    近 30 天价格趋势 · {{ trend.goods.goods_name if trend.goods else '' }}
+                    {% if trend.ring_ratio is not none %}
+                    <span class="badge ms-1 {{ 'bg-danger' if trend.ring_ratio > 0.05 else ('bg-warning text-dark' if trend.ring_ratio > 0 else 'bg-success') }}">
+                        环比 {{ '+' if trend.ring_ratio > 0 }}{{ '%.1f'|format(trend.ring_ratio * 100) }}%
+                    </span>
+                    {% endif %}
+                </h2>
+            </div>
+            <div class="card-body">
+                {% if chart_data.trend.days %}
+                <div class="chart-box"><canvas id="trendChart" aria-label="价格趋势折线图"></canvas></div>
+                {% else %}
+                <div class="empty-state py-5">
+                    <p class="fw-semibold mb-1">该商品近 30 天暂无记录</p>
+                    <p class="text-muted small">录入记录后，趋势图会自动出现。</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white">
+                <h2 class="h6 mb-0 fw-bold">各商品近 30 天均价 vs 基准价</h2>
+            </div>
+            <div class="card-body">
+                <div class="chart-box"><canvas id="barChart" aria-label="各商品均价柱状图"></canvas></div>
+                <p class="text-muted small mt-2 mb-0">
+                    <span class="legend-dot legend-dot-orange"></span>橙色：均价高于基准价（偏离参考）
+                    <span class="legend-dot legend-dot-blue ms-3"></span>蓝色：均价不高于基准价
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== 商品风险总览 ===================== -->
+<section class="card shadow-sm border-0 mt-4">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0 fw-bold">商品风险总览</h2>
+        <span class="text-muted small">风险分层：偏离度 &gt; 阈值 → 异常；&gt; 阈值一半 → 关注</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>商品</th><th>品类</th>
+                        <th class="text-end">当前价</th><th class="text-end">基准价</th>
+                        <th class="text-end">偏离度</th><th class="text-end">近30天均价</th>
+                        <th>区域均价参考</th><th>风险等级</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in overview %}
+                    <tr class="{{ 'table-danger-soft' if item.risk == '异常' else ('table-warning-soft' if item.risk == '关注' else '') }}">
+                        <td class="fw-semibold">{{ item.goods_name }}<span class="text-muted small fw-normal">（{{ item.unit }}）</span></td>
+                        <td>{{ item.category }}</td>
+                        <td class="text-end fw-bold">
+                            {% if item.latest_price is not none %}
+                            {{ fmt_money(item.latest_price) }}
+                            <span class="text-muted small fw-normal">{{ item.latest_date }}</span>
+                            {% else %}<span class="text-muted">暂无</span>{% endif %}
+                        </td>
+                        <td class="text-end">{{ fmt_money(item.normal_price) }}</td>
+                        <td class="text-end {{ 'text-danger fw-semibold' if item.risk == '异常' else ('text-warning-emphasis fw-semibold' if item.risk == '关注' else '') }}">
+                            {% if item.deviation is not none %}{{ '+' if item.deviation > 0 }}{{ '%.1f'|format(item.deviation * 100) }}%{% else %}-{% endif %}
+                        </td>
+                        <td class="text-end">{{ fmt_money(item.month_avg) }}</td>
+                        <td class="small text-muted">{{ item.loc_ref or '-' }}</td>
+                        <td><span class="badge bg-{{ 'danger' if item.risk == '异常' else ('warning text-dark' if item.risk == '关注' else ('secondary' if item.risk == '暂无数据' else 'success')) }}">{{ item.risk }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== 异常预警清单 ===================== -->
+<section class="card shadow-sm border-0 mt-4">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0 fw-bold text-danger">异常预警清单 <span class="badge bg-danger">{{ warnings|length }}</span></h2>
+        <span class="text-muted small">偏离度 =（当前价 - 基准价）/ 基准价，超过阈值即触发</span>
+    </div>
+    <div class="card-body p-0">
+        {% if warnings %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>商品</th><th>区域</th><th>店铺</th><th>日期</th>
+                        <th class="text-end">当前价</th><th class="text-end">基准价</th>
+                        <th class="text-end">超基准</th><th>风险等级</th><th>备注</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for w in warnings %}
+                    <tr class="table-danger-soft">
+                        <td class="fw-semibold">{{ w.goods_name }}<span class="text-muted small fw-normal">（{{ w.unit }}）</span></td>
+                        <td>{{ w.location }}</td>
+                        <td class="text-muted">{{ w.shop_name }}</td>
+                        <td>{{ w.record_date }}</td>
+                        <td class="text-end fw-bold text-danger">{{ fmt_money(w.price) }}</td>
+                        <td class="text-end">{{ fmt_money(w.normal_price) }}</td>
+                        <td class="text-end text-danger fw-semibold">+{{ '%.1f'|format(w.deviation * 100) }}%</td>
+                        <td><span class="badge bg-danger">异常</span></td>
+                        <td class="small text-muted">{{ w.remark or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state py-5">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" fill="#dcfce7"/>
+                <path d="m8 12.5 2.5 2.5L16 9.5" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <p class="fw-semibold mt-3 mb-1">近 30 天暂无异常预警</p>
+            <p class="text-muted small mb-0">所有商品价格均在基准价合理区间内。</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+{# 图表数据：服务端实时计算后以 JSON 内嵌，main.js 读取渲染 #}
+<script id="chart-data" type="application/json">{{ chart_data|tojson }}</script>
+{% endblock %}
